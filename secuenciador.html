@@ -300,7 +300,7 @@ if(semi!==sentSemi){sentSemi=semi;tell({t:'semi',v:semi,id:link.id})}},200);
 let gtoken=null,queue=Promise.resolve();
 const say=m=>$('msg').textContent=m;
 async function drive(url,opt={}){const r=await fetch(url.startsWith('http')?url:'https://www.googleapis.com/'+url,{...opt,headers:{...opt.headers,Authorization:'Bearer '+gtoken}});
-if(r.status===401){gtoken=null;tell({t:'expired'})}if(!r.ok)throw Error('Drive '+r.status);return r}
+if(r.status===401){gtoken=null;tell({t:'expired'})}if(!r.ok){const j=await r.json().catch(()=>null);throw Error(r.status+' '+(j&&j.error&&j.error.message||''))}return r}
 async function put(name,blob,id){const start=await drive('upload/drive/v3/files'+(id?'/'+id:'')+'?uploadType=resumable',{method:id?'PATCH':'POST',headers:{'Content-Type':'application/json; charset=UTF-8'},body:JSON.stringify({name})});
 return(await(await drive(start.headers.get('Location'),{method:'PUT',body:blob})).json()).id}
 const manifestName=a=>'setlist-'+a+'.json';
@@ -318,7 +318,7 @@ const have=new Map((local?.tracks||[]).map(t=>[t.driveId,t.file])),tracks=[];
 for(const t of m.data.tracks){say('Descargando de Drive… '+(tracks.length+1)+' de '+m.data.tracks.length);tracks.push({...t,file:have.get(t.driveId)||await(await drive('drive/v3/files/'+t.driveId+'?alt=media')).blob()})}
 const data={...m.data,id:local?.id||m.data.id,tracks};await tx('readwrite',o=>o.put(data));
 if(i>=0)songs[i]={...data,stub:true};else songs.push({...data,stub:true});list();say('Canción descargada')}
-const fail=e=>say('No se pudo usar Drive ('+e.message+'). Revisa la conexión y vuelve a conectar.');
+const fail=e=>say('Drive falló: '+e.message+'. Lo guardado en este equipo se conserva.');
 const saveLocal=save;
 save=async function(){const song=s;song.updated=Date.now();await saveLocal();queue=queue.then(()=>upload(song)).catch(fail)};
 const openLocal=openLinked;
@@ -339,7 +339,7 @@ setInterval(()=>{if(resumed&&s&&s.atril)try{localStorage.setItem('pos-'+s.atril,
 // Si cambian las secciones en el atril, se actualizan aquí conservando los cortes cuando coincide la cantidad
 const syncBase=openLinked;
 openLinked=async function(){await syncBase();if(!link||!s||s.atril!==link.id||!link.names.length)return;const sig=link.names.join();
-if(s.sig===sig&&s.marks.length===link.names.length)return;
+if(s.sig===sig)return;
 if(s.marks.length===link.names.length)s.marks.forEach((m,i)=>{m.n=link.names[i];m.a=i;delete m.c});else order();
 if(s.marks.length===link.names.length){s.sig=sig;queued=null;await save();$('msg').textContent='Secciones actualizadas desde el atril: revisa los cortes'}};
 demo();
