@@ -31,7 +31,7 @@ canvas,#media>*{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
 <label><input id="shadow" type="checkbox"> Sombra</label>
 <label>Corregir la letra de esta sección (cada 2 líneas es una diapositiva)<textarea id="edit" rows="7"></textarea></label>
 <button id="save">Guardar letra</button> <button id="reset">Usar la del atril</button>
-<div id="info"></div></div>
+<div id="info"></div><div id="state" style="color:#fc6;margin-top:8px">Aún no se recibe nada</div></div>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
@@ -57,8 +57,10 @@ function slides(){const l=lyrics().split('\n').filter(x=>x.trim()),out=[];for(le
 function paint(){const s=slides();idx=Math.max(0,Math.min(idx,s.length-1));const next=black?'':s[idx]||'';if(next===shown)return;shown=next;
 const t=$('text');t.style.opacity=0;clearTimeout(timer);timer=setTimeout(()=>{t.textContent=next;fit();t.style.opacity=1},150)}
 function fit(){const t=$('text');let px=innerWidth*set.size/100;t.style.fontSize=px+'px';t.style.whiteSpace='pre';while(px>innerWidth*.045&&t.scrollWidth>t.clientWidth)t.style.fontSize=(px-=2)+'px';t.style.whiteSpace='pre-wrap';while(px>14&&(t.scrollHeight>innerHeight*.8||t.scrollWidth>t.clientWidth))t.style.fontSize=(px-=2)+'px'}
-function show(d){if(!d)return;black=d.black;const k=(d.lines||[]).join('\n'),pair=d.pair||0;
-if(k!==key){key=k;lines=d.lines||[];idx=pair;$('edit').value=lyrics()}else if(pair!==lastPair)idx=pair;lastPair=pair;paint()}
+let received=0;
+function report(){$('state').textContent='Recibidos: '+received+' · diapositiva '+(idx+1)+' de '+slides().length+' · '+new Date().toLocaleTimeString()}
+function show(d){if(!d)return;received++;black=d.black;const k=(d.lines||[]).join('\n'),pair=d.pair||0;
+if(k!==key){key=k;lines=d.lines||[];idx=pair;$('edit').value=lyrics()}else if(pair!==lastPair)idx=pair;lastPair=pair;paint();report()}
 function style(){const t=$('text');t.style.fontFamily="'"+set.font+"',sans-serif";t.style.color=set.color;t.style.textTransform=set.upper?'uppercase':'none';
 t.style.textShadow=set.shadow?'0 3px 14px #000,0 0 3px #000':'none';$('box').style.alignItems=set.pos;$('shade').style.opacity=set.dark;$('media').style.display=set.bg==='propio'?'':'none';fit()}
 for(const id of['bg','tone','dark','font','size','color','pos','upper','shadow']){const el=$(id),check=el.type==='checkbox';el[check?'checked':'value']=set[id];
